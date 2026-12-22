@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>那個夏天的選擇｜互動反毒與感情教育故事</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #0d0d16; color: #fff; line-height: 1.7;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 16px; }
+
+  /* ===== 舞台：背景會依劇情氣氛切換 ===== */
+  .stage { position: relative; overflow: hidden; min-height: 700px; border-radius: 16px; border: 2px solid #fff3; }
+  .layers { position: absolute; inset: 0; }
+  .bg { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+  .bg.on { opacity: 1; }
+  .bg[data-m="day"]  { background: linear-gradient(160deg, #2f5d8a, #6ea8d8 60%, #d9c98f); }
+  .bg[data-m="neon"] { background: linear-gradient(160deg, #1b0b3a, #6a1b9a 55%, #d81b6a); }
+  .bg[data-m="dusk"] { background: linear-gradient(160deg, #2e2250, #9b4f78 60%, #e08e6d); }
+  .bg[data-m="dark"] { background: linear-gradient(160deg, #07070c, #241016 60%, #4a0f1c); }
+  .bg[data-m="dawn"] { background: linear-gradient(160deg, #1f3a7a, #d9833f 75%, #f3d27a); }
+  .orb {
+    position: absolute; width: 280px; height: 280px; border-radius: 50%;
+    background: radial-gradient(circle, #fff4, transparent 70%); animation: drift 14s ease-in-out infinite alternate;
+  }
+  .orb.a { top: -60px; left: -40px; }
+  .orb.b { bottom: -80px; right: -60px; animation-duration: 19s; }
+  @keyframes drift { to { transform: translate(120px, 70px) scale(1.3); } }
+
+  /* ===== 染毒狀態：d1、d2、d3 代表依賴程度，畫面會越來越扭曲 ===== */
+  .vig { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1s;
+         background: radial-gradient(circle, transparent 30%, #000 105%); }
+  .stage.d1 .layers { animation: woozy1 6s ease-in-out infinite alternate; }
+  .stage.d2 .layers { animation: woozy2 4s ease-in-out infinite alternate; }
+  .stage.d3 .layers { animation: woozy3 0.7s steps(2) infinite; }
+  .stage.d1 .vig { opacity: 0.3; } .stage.d2 .vig { opacity: 0.6; animation: beat 1.2s infinite; }
+  .stage.d3 .vig { opacity: 0.85; animation: beat 0.8s infinite; }
+  .stage.d2 .text, .stage.d3 .text { text-shadow: 2px 0 #f0f, -2px 0 #0ff; animation: jit 0.3s infinite; }
+  .stage.d3 .ava { filter: grayscale(1); animation: jit 0.2s infinite; }
+  .stage.heal .layers { animation: heal 1.8s; }
+  @keyframes woozy1 { to { filter: hue-rotate(35deg) saturate(1.4) blur(1px); } }
+  @keyframes woozy2 { from { filter: hue-rotate(-30deg) saturate(1.6) blur(1px); } to { filter: hue-rotate(90deg) saturate(2) blur(3px); } }
+  @keyframes woozy3 { from { filter: grayscale(0.8) contrast(1.4) blur(3px); } to { filter: grayscale(1) contrast(1.8) blur(1px) invert(0.08); } }
+  @keyframes beat { 50% { opacity: 1; transform: scale(1.06); } }
+  @keyframes jit { 25% { transform: translate(1px, -1px); } 50% { transform: translate(-1px, 1px); } 75% { transform: translate(1px, 1px); } }
+  @keyframes heal { from { filter: grayscale(1) blur(4px); } to { filter: none; } }
+
+  .ui { position: relative; display: flex; flex-direction: column; min-height: 700px; padding: 16px; }
+
+  /* ===== 狀態條 ===== */
+  .meters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .m { background: #000a; border-radius: 10px; padding: 6px 10px; position: relative; }
+  .m span { font-size: 0.85rem; font-weight: 700; }
+  .bar { height: 8px; background: #fff3; border-radius: 4px; margin-top: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 67%; border-radius: 4px; transition: width 0.9s; }
+  .float { position: absolute; right: 10px; top: 0; font-weight: 900; animation: rise 1.4s forwards; }
+  .float.up { color: #7dffb2; } .float.down { color: #ff8a8a; }
+  @keyframes rise { to { transform: translateY(-22px); opacity: 0; } }
+  .hint { margin: 6px 0 0; font-size: 0.8rem; color: #ffffffb0; }
+
+  /* ===== 對話框 ===== */
+  .scene { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding-top: 14px; }
+  .cap { align-self: flex-start; background: #ffd166; color: #1a1a24; font-weight: 900; font-size: 0.85rem; border-radius: 999px; padding: 0 14px; }
+  .cap:empty { display: none; }
+  .talk { display: flex; gap: 12px; align-items: flex-end; }
+  .ava {
+    flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 1.6rem; font-weight: 900; color: #101018; border: 3px solid #fff;
+  }
+  .box { flex: 1; background: #0b0b18e6; border: 2px solid #fff6; border-radius: 14px; padding: 12px 16px; min-height: 120px; cursor: pointer; }
+  .who { font-weight: 900; color: #ffd166; margin: 0; }
+  .text { margin: 2px 0 0; font-size: 1.15rem; }
+  .next, .go, .btn {
+    font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 8px 20px;
+    background: #ffd166; color: #1a1a24; cursor: pointer;
+  }
+  .next { align-self: flex-end; }
+  .ask { font-weight: 900; font-size: 1.1rem; margin: 0 0 4px; }
+  .choices { display: grid; gap: 10px; }
+  .opt {
+    font: inherit; text-align: left; color: #fff; background: #ffffff1f; border: 2px solid #fff;
+    border-radius: 12px; padding: 10px 16px; cursor: pointer; animation: pop 0.5s backwards;
+  }
+  .opt:hover:not(:disabled) { background: #ffffff40; }
+  @keyframes pop { from { opacity: 0; transform: translateY(14px); } }
+
+  /* ===== 選擇後的「後果」 ===== */
+  .res { background: #000d; border-left: 8px solid var(--c, #ffd166); border-radius: 12px; padding: 14px 16px; animation: pop 0.6s; }
+  .res.good { --c: #7dffb2; } .res.bad { --c: #ff6b6b; } .res.ok { --c: #ffd166; }
+  .res p { margin: 0 0 10px; font-size: 1.1rem; }
+  .big { font-size: 2.6rem; line-height: 1.2; animation: bounce 0.8s; }
+  @keyframes bounce { 40% { transform: scale(1.5) rotate(-8deg); } }
+  .tip { background: #ffffff1f; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 0.95rem; }
+  .tip b { color: #ffd166; }
+
+  /* ===== 開場、結局、警示畫面 ===== */
+  .overlay {
+    position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: center;
+    gap: 12px; padding: 28px; background: #05050bee; overflow: auto; animation: pop 0.8s;
+  }
+  .overlay h1, .overlay h2 { margin: 0; font-size: clamp(1.8rem, 7vw, 3rem); font-weight: 900; color: #ffd166; }
+  .overlay p { margin: 0; max-width: 36em; }
+  .overlay h3 { margin: 6px 0 0; font-size: 1rem; color: #ffd166; }
+  .overlay ol { margin: 0; padding-left: 1.4em; font-size: 0.95rem; }
+  .lesson { background: #ffffff1f; border-radius: 10px; padding: 10px 14px; }
+  .badge { color: #ffd166; font-weight: 700; }
+  .nick { font: inherit; font-size: 1.2rem; padding: 8px 14px; border-radius: 10px; border: 2px solid #fff; background: #fff; color: #1a1a24; width: 14em; max-width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  .warn { display: none; z-index: 8; align-items: center; text-align: center; background: #05050bf5; }
+  .cmp { position: relative; width: min(560px, 100%); height: 310px; border-radius: 14px; overflow: hidden; border: 2px solid #fff; text-align: left; }
+  .pane { position: absolute; inset: 0; padding: 12px 18px; }
+  .pane h3 { margin: 0; font-size: 1.2rem; color: inherit; }
+  .pane .face { font-size: 3.4rem; line-height: 1.3; }
+  .pane .wline { margin-top: 12px; font-weight: 700; }
+  .before { background: linear-gradient(135deg, #ffe29a, #7fd1ff); color: #1a1a24; }
+  .after { background: linear-gradient(135deg, #15151d, #52205f); color: #fff; clip-path: inset(0 100% 0 0);
+           animation: wipe 2.6s 0.8s forwards; text-shadow: 2px 0 #f0f, -2px 0 #0ff; }
+  .after .face { animation: jit 0.25s infinite; filter: grayscale(0.8); }
+  .wrow { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; margin-top: 2px; }
+  .wrow span { width: 5.6em; }
+  .wbar { flex: 1; height: 8px; background: #8884; border-radius: 4px; overflow: hidden; }
+  .wbar i { display: block; height: 100%; background: #2a9d5c; }
+  .after .wbar i { background: #ff6b6b; }
+  .wipeline { position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: #fff; box-shadow: 0 0 14px #fff; animation: sweep 2.6s 0.8s forwards; }
+  @keyframes wipe { to { clip-path: inset(0 0 0 0); } }
+  @keyframes sweep { to { left: calc(100% - 4px); } }
+
+  /* ===== 效果 ===== */
+  .stage.shake { animation: shake 0.5s; }
+  .stage.glow { animation: glow 0.9s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+  @keyframes glow { 50% { box-shadow: 0 0 40px 6px #7dffb2aa; } }
+
+  button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .note { margin: 10px 2px 0; font-size: 0.88rem; color: #b9bfd0; }
+  @media (max-width: 560px) {
+    .ava { width: 48px; height: 48px; font-size: 1.2rem; }
+    .meters { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .orb, .opt, .res, .overlay, .stage.shake, .stage.glow, .float, .big, .vig,
+    .stage .layers, .stage .text, .stage .ava, .after, .after .face, .wipeline { animation: none !important; }
+    .bg, .bar i { transition: none; }
+    .stage.d1 .layers { filter: saturate(1.3); } .stage.d2 .layers { filter: hue-rotate(60deg) blur(1px); }
+    .stage.d3 .layers { filter: grayscale(0.9) contrast(1.4); }
+    .cmp { height: auto; display: grid; grid-template-columns: 1fr 1fr; }
+    .pane { position: static; } .after { clip-path: none; } .wipeline { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <div class="layers">
+      <div class="bg" data-m="day"></div><div class="bg" data-m="neon"></div>
+      <div class="bg" data-m="dusk"></div><div class="bg" data-m="dark"></div>
+      <div class="bg" data-m="dawn"></div>
+      <div class="orb a"></div><div class="orb b"></div>
+    </div>
+    <div class="vig"></div>
+
+    <div class="ui">
+      <div class="meters" id="meters"></div>
+      <p class="hint">只有當某個數值降到 0 或升到 100，故事才會結束。</p>
+      <div class="scene">
+        <div class="cap" id="cap"></div>
+        <div class="talk">
+          <div class="ava" id="ava" aria-hidden="true"></div>
+          <div class="box" id="box" aria-live="polite">
+            <p class="who" id="who"></p><p class="text" id="text"></p>
+          </div>
+        </div>
+        <button class="next" id="next" type="button" hidden>繼續 ▶</button>
+        <div id="ask" class="ask"></div>
+        <div class="choices" id="choices"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="overlay warn" id="warn"></div>
+  </div>
+  <p class="note">本遊戲為輔導課宣導用的虛構故事。如遇緊急狀況請撥 119；求助與諮詢專線請至衛生福利部、法務部官方網站查詢。</p>
+</div>
+
+<script>
+  // ===== 1. 故事資料 =====
+  // lines：一句一句顯示 [說話者, 內容]；也可以寫成函式，依照你之前的選擇（flags）和染毒程度（d）改變內容。
+  // 「我」會顯示成玩家暱稱，{n} 會換成暱稱。
+  // 選項：t 文字、to 下一個場景、fx 數值變化（h 健康 t 信任 f 前途 l 心動）、res 後果、
+  //       k 後果顏色、e 表情符號、tip 輔導小教室、set 記錄旗標、
+  //       use 使用毒品（染毒程度 +1，並播放警示動畫）、rec 求助戒除（染毒程度歸零）
+  const S = {
+    // ---------- 序章 ----------
+    start: { mood: "day", cap: "序章｜開學季",
+      lines: [["旁白", "高三下學期，距離大考還有三個月。{n}，你 18 歲，生活被考卷塞得滿滿的。"],
+              ["我", "（心想）又是一個要被模擬考淹沒的週五……"],
+              ["欣愉", "{n}！週五有新片，一起去看吧？我請你吃爆米花，你負責聽我抱怨段考。"],
+              ["宜溱", "（訊息）週五有局，帶你見見世面。你是在讀書還是在修仙啊？"]],
+      ask: "週五晚上，你要去哪？",
+      ch: [{ t: "去宜溱的局", to: "party" }, { t: "跟欣愉去看電影", to: "date" }] },
+
+    // ---------- 第一章：誘惑（這裡的選擇，會決定第二章的走向）----------
+    party: { mood: "neon", cap: "第一章｜誘惑", set: { sawParty: 1 },
+      lines: [["旁白", "音樂震耳欲聾，大家都喝得有點醉。你看見薪晢和男友哈佛擠在沙發上嬉鬧，沒有人在意時間。"],
+              ["宜溱", "來，咖啡包，大家都有喝。你不喝就是不給面子啦。"]],
+      ask: "你怎麼做？",
+      ch: [
+        { t: "「好啦，就一包。」把它喝了", use: 1, fx: { h: -25, t: -10 }, set: { route: "used" }, to: "regret", k: "bad", e: "😰",
+          res: "不到半小時，心跳快得像要衝出胸口，冷汗直流。朋友笑著散場，沒人回頭看你。",
+          tip: "咖啡包、糖果包等混合毒品，成分不固定，連賣的人都不知道裡面有什麼。「大家都有」不是安全的理由。" },
+        { t: "「不用，我先走了。」", fx: { t: 5, l: 5 }, set: { route: "clean" }, to: "preg1", k: "good", e: "💪",
+          res: "宜溱在背後喊你「膽小鬼」。但走在夜風裡，你鬆了一口氣。手機亮起，是欣愉：「你還好嗎？」" },
+        { t: "「先放著，晚點再說。」把它收進口袋", fx: { t: -5 }, set: { route: "pocket" }, to: "pocket", k: "bad", e: "💣",
+          res: "那包東西躺在書包最底層，像顆隨時會爆的定時炸彈。" }] },
+
+    date: { mood: "dusk", cap: "第一章｜心動",
+      lines: [["旁白", "電影散場，你和欣愉沿著河堤散步。她笑著說，爆米花被你吃掉了大半。"],
+              ["欣愉", "跟你在一起，我的壓力好像都變小了。"],
+              ["宜溱", "（訊息）缺你一個！今晚有「提神」的，考前衝刺超好用。"]],
+      ask: "手機一直震動，你要……",
+      ch: [
+        { t: "關掉手機，專心陪欣愉", fx: { l: 15, t: 5 }, set: { route: "clean" }, to: "preg1", k: "good", e: "💘",
+          res: "夜風很涼，你們的手背不小心碰到，誰都沒有躲開。你發現，被真心在乎的感覺，比任何「嗨」都真實。" },
+        { t: "想炫耀一下，帶欣愉去宜溱的局", fx: { t: -10 }, set: { sawParty: 1 }, to: "risk", k: "bad", e: "😬",
+          res: "你們走進吵鬧的房間，宜溱眼睛一亮，朝欣愉走了過去。" }] },
+
+    risk: { mood: "neon", cap: "第一章｜兩難",
+      lines: [["宜溱", "欣愉，來試試這個，保證放鬆。"],
+              ["旁白", "欣愉看看那包東西，又看看你。她在等你開口。"]],
+      ask: "這一刻，你……",
+      ch: [
+        { t: "拉起她的手：「我們走。」", fx: { l: 15, t: 10 }, set: { route: "clean" }, to: "preg1", k: "good", e: "🏃",
+          res: "你牽著她走出大門。她小聲說：「謝謝你，沒讓我為難。」",
+          tip: "在乎一個人，就是替對方擋下壓力，而不是把壓力遞給她。" },
+        { t: "「要不……嘗一口？」", use: 1, fx: { h: -20, t: -15, l: -15 }, set: { route: "used", hurtL: 1 }, to: "c2_used", k: "bad", e: "😶‍🌫️",
+          res: "欣愉搖搖頭，把那包東西放回桌上，轉身離開。你把她帶進了你的冒險，卻沒有保護她。",
+          tip: "帶別人進入危險的場合，就要為他們的安全負責。" }] },
+
+    regret: { mood: "dark", cap: "第一章｜後果",
+      lines: [["旁白", "你蹲在路邊，手發抖，腦袋一片混亂。"],
+              ["宜溱", "（訊息）別大驚小怪，睡一覺就好。別跟任何人說。"]],
+      ask: "現在要怎麼辦？",
+      ch: [
+        { t: "撥 119，並通知家人", fx: { h: 10, t: 5 }, set: { ems: 1 }, to: "c2_used", k: "good", e: "🚑",
+          res: "救護人員趕到，家人也來了。很丟臉，但你平安。你第一次明白：求救不是示弱。",
+          tip: "吃下不明物質後，若出現昏迷、呼吸困難、抽搐，要立刻撥 119，不要自己硬撐。" },
+        { t: "硬撐回家，誰都不說", fx: { t: -15, h: -10, l: -5 }, to: "c2_used", k: "bad", e: "😶",
+          res: "你一夜沒睡，不敢告訴任何人。恐懼越滾越大，你開始躲著欣愉。" }] },
+
+    // ---------- 第二章：代價與祕密（依第一章走向，有三種不同的開場）----------
+    c2_used: { mood: "dark", cap: "第二章｜副作用",
+      lines: (f) => [["旁白", "接下來一週，你睡不好、心悸、上課恍神，連模擬考都寫到一半就腦袋空白。"],
+              ["欣愉", f.hurtL ? "那天你為什麼讓我一個人走？……你最近怎麼了？臉色好差，手也在抖。" : "你最近怎麼了？臉色好差，手也在抖。"],
+              ["宜溱", "（訊息）難受吧？再來一包就好了，這次算我的。"]],
+      ask: "你……",
+      ch: [
+        { t: "對欣愉和導師坦白，去接受協助", fx: { t: 10, l: 5, h: 5 }, rec: 1, set: { honest: 1 }, to: "preg1", k: "good", e: "🌱",
+          res: "你說出口的那一刻，眼淚先掉了下來。欣愉握住你的手：「我陪你去。」你終於不用一個人撐。",
+          tip: "吃了不明物質出現副作用，要誠實就醫、告訴信任的大人。再用一次，只是延後痛苦。" },
+        { t: "「沒事，只是考試壓力。」", fx: { t: -10, l: -10 }, set: { lied: 1 }, to: "preg1", k: "bad", e: "🤥",
+          res: "欣愉看了你很久，什麼都沒說。你們之間，多了一點小心翼翼。" },
+        { t: "回宜溱：「好，再一包。」", use: 1, fx: { h: -20, f: -10, t: -10 }, to: "preg1", k: "bad", e: "🌀",
+          res: "舒服只維持了一下下，之後的低潮更深。你開始分不清，到底是在尋求解脫，還是在被控制。",
+          tip: "副作用不能靠「再來一次」解決。這是依賴開始的警訊。" }] },
+
+    pocket: { mood: "dusk", cap: "第二章｜暗藏的危機",
+      lines: [["旁白", "隔天，欣愉借你的書包找筆記，那包東西掉了出來。"],
+              ["欣愉", "……這是什麼？"]],
+      ask: "你怎麼回答？",
+      ch: [
+        { t: "老實說：是宜溱給的，我不知道怎麼辦", fx: { t: 10, l: 10 }, set: { honest: 1 }, to: "preg1", k: "good", e: "🤝",
+          res: "欣愉沉默了一下：「謝謝你願意告訴我。我們一起去找導師。」你肩上的重量輕了一半。" },
+        { t: "「是朋友的，你別管。」", fx: { t: -20, l: -15 }, set: { lied: 1 }, to: "preg1", k: "bad", e: "💔",
+          res: "她沒再追問，但眼神變了。你們之間，多了一道看不見的牆。" }] },
+
+    // 三條路線（乾淨、染毒、收下）最後都會遇到薪晢的事，但開場和心情不同
+    preg1: { mood: "dusk", cap: "第二章｜薪晢的祕密",
+      lines: (f) => {
+        const open = f.route === "used" ? "你拖著疲憊的身體走上頂樓，欣愉已經在那裡等你。"
+                   : f.route === "pocket" ? "經過那次風波，你和欣愉約在頂樓午休。"
+                   : "一週後的午休，頂樓。欣愉把你拉到角落，神色緊張。";
+        const a = [["旁白", open], ["欣愉", "薪晢好幾天沒來上課了。她說……她可能懷孕了。"]];
+        if (f.sawParty) a.push(["旁白", "你想起那晚的派對，薪晢和哈佛笑鬧著，大家都喝到忘了分寸。"]);
+        a.push(["薪晢", "我才 17 歲。哈佛說……那不是他的，他不承認。我不敢跟爸媽說，也不敢告訴學校……怎麼辦？"]);
+        return a;
+      },
+      ask: "薪晢紅著眼睛看著你們，你說——",
+      ch: [
+        { t: "「別怕，我們陪你找輔導老師和家人，也要去醫院檢查。」", fx: { t: 12, l: 8 }, set: { helped: 1 }, to: "preg2", k: "good", e: "🫂",
+          res: "輔導老師聽完說：「你們做得很好。」她解釋，學生懷孕依然有受教的權利，學校會協助通知家人，並連結醫療與社福資源。薪晢終於哭了出來，但她不再是一個人。",
+          tip: "未成年懷孕不是丟臉的事，而是需要被好好接住的事。第一步：告訴信任的大人，並盡快就醫檢查。" },
+        { t: "「這種事別說出去，自己想辦法。」", fx: { t: -10, h: -5 }, set: { hidden: 1 }, to: "preg2", k: "bad", e: "😨",
+          res: "薪晢一個人在網路上亂找偏方，越查越恐慌。拖得越久，風險越大，也越難回頭。",
+          tip: "網路偏方與自行處理很危險。遇到意外懷孕，應盡快找醫療與輔導資源。" },
+        { t: "在班級群組問：「有沒有人懂懷孕的事？」", fx: { t: -25, l: -10 }, set: { gossip: 1 }, to: "preg2", k: "bad", e: "📢",
+          res: "訊息一發出去，八卦像野火般傳開。薪晢被指指點點，再也沒有來上學。",
+          tip: "替別人保守隱私，也是一種尊重。想幫忙，要找對的人，而不是找觀眾。" }] },
+
+    preg2: { mood: "dusk", cap: "第二章｜哈佛的否認",
+      lines: (f) => [["旁白", f.helped ? "輔導老師建議，先和哈佛談談。放學後，你們在停車場堵到了他。" : "謠言傳得到處都是。放學後，你在停車場堵到了哈佛。"],
+              ["哈佛", "那跟我沒關係！她跟誰在一起我哪知道？我不承認！"],
+              ["薪晢", "你怎麼可以這樣說……"]],
+      ask: "哈佛一臉想逃，你……",
+      ch: [
+        { t: "「責任是兩個人的。我們一起去找輔導老師談。」", fx: { t: 10, l: 5 }, set: { confront: 1 }, to: "love1", k: "good", e: "⚖️",
+          res: "哈佛沉默了很久，終於低聲說：「……我跟你們去。」他的手在發抖，但他沒有再逃。",
+          tip: "懷孕不是一個人的事。逃避責任只會讓問題更大；陪伴與承擔，才是成熟的表現。" },
+        { t: "「那是你們的事，我不管。」", fx: { t: -10 }, to: "love1", k: "bad", e: "🚪",
+          res: "薪晢站在原地，眼淚掉了下來。哈佛頭也不回地騎走了。" },
+        { t: "幫哈佛說話：「別鬧大，不然大家都難看。」", fx: { t: -20, l: -10 }, set: { betray: 1 }, to: "love1", k: "bad", e: "🙊",
+          res: "薪晢看著你，像看著一個陌生人。",
+          tip: "為了面子，要求當事人沉默，只會讓傷害更大。真正的朋友，會站在需要幫助的人這一邊。" }] },
+
+    // ---------- 第三章：感情的考驗（會承接前面的選擇）----------
+    love1: { mood: "dusk", cap: "第三章｜煙火夜",
+      lines: (f, d) => {
+        const a = [["旁白", "校慶夜晚，天空綻開煙火。欣愉紅著臉站在你面前，手裡藏著什麼。"]];
+        if (d > 0) a.push(["旁白", "她看見你微微發抖的手，沒有多問，只是把外套披在你肩上。"]);
+        a.push(["欣愉", "那個……這個送你，大考加油用的。還有，我想跟你一起看煙火。"]);
+        return a;
+      },
+      ask: "你的反應是？",
+      ch: [
+        { t: "收下禮物，勇敢牽起她的手", fx: { l: 20 }, to: "love2", k: "good", e: "🎆",
+          res: "煙火在頭頂炸開，她的手心有點濕，你們都笑了。這大概是你這輩子最緊張的一刻。" },
+        { t: "太緊張，丟下一句「我去上廁所」就逃走", fx: { l: -5 }, to: "love2", k: "ok", e: "🙈",
+          res: "你躲在廁所裡懊悔了十分鐘。回來時，欣愉還在原地等你，雖然鼓著臉頰。" },
+        { t: "掏出你偷偷準備的小卡片回送她", fx: { l: 25, t: 5 }, to: "love2", k: "good", e: "🎁",
+          res: "那是你準備了一個月的卡片。欣愉看完眼眶微紅：「你什麼時候準備的？」" }] },
+
+    love2: { mood: "dusk", cap: "第三章｜慢慢來",
+      lines: [["欣愉", "看到薪晢的事，我想了很多。我喜歡你，但我想先把大考和未來顧好，感情慢慢來，可以嗎？"],
+              ["宜溱", "（訊息）別這麼保守啦，大家進展都很快。喝點、吃點，就放得開了。"]],
+      ask: "兩邊的話都在耳邊，你……",
+      ch: [
+        { t: "「當然可以。我們先一起拚考試，慢慢來。」", fx: { l: 10, f: 10, t: 5 }, to: "test", k: "good", e: "📚",
+          res: "欣愉鬆了一口氣，笑著說：「那我們約好，榜單上見。」",
+          tip: "健康的感情，建立在尊重與同意上。對方說想慢慢來，就要被尊重；任何決定，都必須在清醒、自願的狀態下做出。" },
+        { t: "「你太保守了啦，別人都……」", fx: { l: -25, t: -10 }, to: "test", k: "bad", e: "💔",
+          res: "欣愉的表情僵住了，輕聲說：「原來你是這樣想的。」",
+          tip: "用「大家都這樣」施壓，是在傷害信任。拒絕，不需要理由。" },
+        { t: "「我們來聊聊，怎樣才是對彼此負責。」", fx: { l: 10, t: 10, f: 5 }, to: "test", k: "good", e: "🗣️",
+          res: "你們坐在長椅上聊了很久：未來、考試，還有彼此的底線。你覺得，這是最像大人的一次對話。",
+          tip: "愛要負責任：包含了解避孕與性安全、尊重彼此的界線，並清楚自己有沒有能力承擔結果。" }] },
+
+    // ---------- 終章：最後的考驗 ----------
+    test: { mood: "neon", cap: "終章｜最後的考驗",
+      lines: [["旁白", "大考前夕。宜溱約你在便利商店門口，遞來一包東西。"],
+              ["宜溱", "考前衝刺，就這一次。成績上去了，欣愉也會替你高興。"]],
+      ask: "最後一次，你要……",
+      ch: [
+        { t: "「我不碰那些，我自己讀。」", fx: { f: 5 }, to: "loop", k: "good", e: "📖",
+          res: "你關掉訊息，翻開下一頁筆記。" },
+        { t: "「好吧，就這一次。」", use: 1, fx: { h: -15, f: -15 }, to: "exam_bad", k: "bad", e: "😵",
+          res: "考前一晚你亢奮得睡不著。到了考場，腦袋卻一片空白。" },
+        { t: "把宜溱的事告訴導師與輔導室", fx: { t: 10, f: 10, h: 5 }, rec: 1, set: { report: 1 }, to: "loop", k: "good", e: "🛡️",
+          res: "你的手心全是汗，但你還是說了。老師認真聽完：「你做得很勇敢。」" }] },
+
+    exam_bad: { mood: "dark", cap: "終章｜失控邊緣",
+      lines: [["旁白", "考完試，心情反而更糟。宜溱又傳來訊息。"],
+              ["宜溱", "別難過，再來一包就好。我請客。"]],
+      ask: "你發現自己開始依賴了，你要……",
+      ch: [
+        { t: "停手，向導師與家人說出實情", fx: { t: -5, h: 10 }, rec: 1, set: { report: 1 }, to: "loop", k: "good", e: "🌱",
+          res: "說出口的那一刻，你哭了。但這是你這幾週來，第一次覺得有路可走。" },
+        { t: "「再一次就好。」", use: 1, fx: { h: -15, f: -15, t: -10 }, to: "loop", k: "bad", e: "🕳️",
+          res: "「再一次」變成了每一次。" }] },
+
+    // ---------- 畢業季：故事繼續，直到有數值到 0 或 100。事件會越來越激烈 ----------
+    e1: { loop: 1, mood: "dusk", cap: "畢業季｜補習班的深夜",
+      lines: [["旁白", "補習班的深夜，你的眼皮重得像鉛。宜溱遞來一包東西。"], ["宜溱", "提神的，免費。"]],
+      ask: "你……",
+      ch: [
+        { t: "泡杯熱茶，早點睡", fx: { h: 12, f: 8 }, to: "loop", k: "good", e: "🍵", res: "隔天你精神飽滿，題目一題接一題寫出來。" },
+        { t: "「好，最後一次。」", use: 1, fx: { h: -15, f: -10, t: -5 }, to: "loop", k: "bad", e: "🌀", res: "「最後一次」，你已經說過幾次了？" },
+        { t: "傳訊給欣愉：「陪我讀書好嗎？」", fx: { l: 12, f: 8 }, to: "loop", k: "good", e: "📱", res: "她馬上回：「圖書館見，我帶零食。」" }] },
+    e2: { loop: 1, mood: "dusk", cap: "畢業季｜欣愉的生日",
+      lines: [["旁白", "下週是欣愉的生日。"]],
+      ask: "你打算……",
+      ch: [
+        { t: "精心準備一份驚喜", fx: { l: 18, t: 5 }, to: "loop", k: "good", e: "🎂", res: "蠟燭點亮的那一刻，欣愉笑得比燭光還亮。" },
+        { t: "帶她去宜溱的局慶生", fx: { l: -12, t: -10 }, to: "loop", k: "bad", e: "🎭", res: "她笑得很勉強，提早回家了。" },
+        { t: "完全忘記", fx: { l: -22, t: -8 }, to: "loop", k: "bad", e: "😱", res: "她沒有生氣，只是說：「沒關係。」那比生氣更讓人難受。" }] },
+    e3: { loop: 1, mood: "dusk", cap: "畢業季｜薪晢的近況",
+      lines: (f) => [["旁白", f.helped ? "薪晢在輔導老師與家人的陪伴下，辦好了後續安排。她傳訊給你：「謝謝你那天沒有走開。」" : "薪晢傳訊給你：「我現在一個人，不知道還能找誰。」"]],
+      ask: "你……",
+      ch: [
+        { t: "約她聊聊，並陪她去找輔導老師", fx: { t: 14, f: 4 }, to: "loop", k: "good", e: "🤗", res: "你們坐在操場邊，聊了很久。她說，終於又覺得被當成一個「人」。" },
+        { t: "傳一個加油貼圖就算了", fx: { t: -4 }, to: "loop", k: "ok", e: "👍", res: "她回了一個笑臉，但你知道那是客氣。" },
+        { t: "已讀不回", fx: { t: -14, l: -6 }, to: "loop", k: "bad", e: "🫥", res: "訊息的那一頭，再也沒有回音。" }] },
+    e4: { loop: 1, mood: "dark", cap: "畢業季｜哈佛的來訊",
+      lines: (f) => [["哈佛", f.confront ? "（訊息）謝謝你那天沒放棄我。我決定跟爸媽說了，你能陪我嗎？" : "（訊息）你千萬別再亂說，不然我們絕交。"]],
+      ask: "你……",
+      ch: [
+        { t: "鼓勵他面對責任，並找大人一起處理", fx: { t: 12, f: 4 }, to: "loop", k: "good", e: "🧭", res: "你說：「逃避不會讓事情消失，只會讓更多人受傷。」" },
+        { t: "敷衍帶過", fx: { t: -6 }, to: "loop", k: "ok", e: "😐", res: "你什麼都沒說，但你知道這不是答案。" },
+        { t: "附和他：「就說不是你的。」", fx: { t: -18, l: -6 }, to: "loop", k: "bad", e: "🙈", res: "你成了幫他推卸責任的人，心裡很不舒服。" }] },
+    e5: { loop: 1, mood: "day", cap: "畢業季｜成績單",
+      lines: [["旁白", "模擬考成績出爐，你退步了。"]],
+      ask: "你……",
+      ch: [
+        { t: "找老師與同學一起檢討讀書計畫", fx: { f: 16, t: 5 }, to: "loop", k: "good", e: "📝", res: "一個月後，你的分數慢慢爬了回來。" },
+        { t: "怪自己，整晚不睡", fx: { h: -14, f: -4 }, to: "loop", k: "bad", e: "🌙", res: "你的黑眼圈越來越深，效率反而更差。" },
+        { t: "找宜溱要「提神」的", use: 1, fx: { f: 4, h: -18, t: -8 }, to: "loop", k: "bad", e: "⚡", res: "短暫的亢奮過後，是更重的疲憊。" }] },
+    e6: { loop: 1, mood: "neon", cap: "畢業季｜宜溱的威脅",
+      lines: [["宜溱", "你不來，我就把你那天的事說出去。你別以為自己多乾淨。"]],
+      ask: "你……",
+      ch: [
+        { t: "告訴導師與輔導室，尋求協助", fx: { t: 14, f: 8, h: 6 }, rec: 1, set: { report: 1 }, to: "loop", k: "good", e: "🛡️", res: "老師說：「這不是你的錯。接下來，我們一起處理。」" },
+        { t: "「那我再去一次。」", use: 1, fx: { h: -15, t: -12, f: -8 }, to: "loop", k: "bad", e: "🕳️", res: "你被牽著鼻子走，心卻越來越空。" },
+        { t: "封鎖對方，保存訊息紀錄", fx: { t: 8, l: 3 }, to: "loop", k: "ok", e: "🚫", res: "你切斷了聯絡，但心裡還是很不安。" }] }
+  };
+  const EVENTS = ["e1", "e2", "e3", "e4", "e5", "e6"];
+
+  // ===== 結局：只有數值到 0 或 100 才會結束。結局由「哪個數值」＋「你走的路線」組合而成 =====
+  const LIM = {
+    h0:   { title: "身體的最後警告", mood: "dark", line: "長期的消耗讓你再也撐不住，倒在家裡，被緊急送醫。醫生說，如果再晚一點……", lesson: "健康是一切的本錢。身體發出警訊時，要立刻就醫，停止傷害自己的行為。" },
+    h100: { title: "元氣滿滿", mood: "dawn", line: "你的身心狀態好得驚人，連導師都說你像換了一個人。", lesson: "遠離毒品、好好照顧自己，你才有力量保護身邊的人。" },
+    t0:   { title: "眾叛親離", mood: "dark", line: "家人失望、朋友疏遠，連欣愉也不再回你訊息。信任碎了以後，要花多少倍的時間才能拼回來。", lesson: "信任像玻璃，破了容易，拼回去難。誠實與負責，是對關係最好的保護。" },
+    t100: { title: "大家都信任你", mood: "dawn", line: "同學有心事都來找你，導師邀請你擔任輔導志工。你笑著說：「我只是做了該做的選擇。」", lesson: "一次次誠實、守護朋友的選擇，累積成別人對你的信任。" },
+    f0:   { title: "迷失的未來", mood: "dark", line: "成績一落千丈，目標一個個消失。畢業典禮上，你站在人群外，不知道接下來要去哪裡。", lesson: "每一次逃避與冒險，都在悄悄偷走你的未來。現在回頭，永遠都來得及。" },
+    f100: { title: "前程似錦", mood: "dawn", line: "放榜那天，你看見了自己的名字。每一個堅持下去的夜晚，都有了答案。", lesson: "專注在目標上，是對自己最好的投資。" },
+    l0:   { title: "心碎的夏天", mood: "dark", line: "欣愉紅著眼眶說：「我們好像不一樣了。」你們沒有再牽手。", lesson: "施壓與欺騙，會把喜歡你的人推開。尊重與誠實，才是感情的根基。" },
+    l100: { title: "幸福的告白", mood: "dawn", line: "煙火下，欣愉輕輕說：「我喜歡你，因為你會尊重我，也願意為未來負責。」", lesson: "健康的戀愛，是互相尊重、一起變好，不是逃避，也不是壓力。" }
+  };
+  const ROUTES = {
+    sink:    { n: "沉淪線", t: "那些「再一次」把你拖得很深。回頭看，宜溱從來沒有真正替你負過責任。" },
+    recover: { n: "迷途知返線", t: "你曾經走偏，但你選擇說出口、接受幫助。那段路很難，卻是你這輩子最勇敢的決定。" },
+    once:    { n: "一念之差線", t: "你嚐過那一次的代價，它像一道陰影，提醒你：有些事，一次就夠了。" },
+    guard:   { n: "守護者線", t: "你守住了自己，也替身邊的人撐起一把傘，老師和朋友都看見了。" },
+    clean:   { n: "守住自己線", t: "你沒有碰毒品，守住了自己的底線。" },
+    regret:  { n: "遺憾線", t: "你沒有碰毒品，但在朋友最需要你的時候，你退縮了。這件事你會記很久。" }
+  };
+  const TOTAL = Object.keys(LIM).length * Object.keys(ROUTES).length;
+
+  // ===== 2. 變數與小工具 =====
+  const $ = id => document.getElementById(id);
+  function el(tag, cls, txt) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const COLORS = { "我": "#4cc9f0", "欣愉": "#ffb703", "宜溱": "#ff4d6d", "薪晢": "#9be564", "哈佛": "#8ecae6", "旁白": "transparent" };
+  const METERS = [["h", "健康", "#7dffb2"], ["t", "信任", "#ffd166"], ["f", "前途", "#5ec8ff"], ["l", "心動", "#ff8fc7"]];
+  const START = 67;   // 每個數值的起始值
+
+  // d：染毒程度（0 沒有，1 輕，2 中，3 重）；round：畢業季事件進行到第幾輪
+  let nick = "", st, flags, path, cur, li, typing, timer, skip, d, round, pool = [];
+  const T = s => s.replace(/\{n\}/g, nick);
+
+  function getSeen() { try { return JSON.parse(localStorage.getItem("seenEnds2") || "[]"); } catch (e) { return []; } }
+  function addSeen(key) {
+    const a = getSeen();
+    if (a.indexOf(key) < 0) { a.push(key); try { localStorage.setItem("seenEnds2", JSON.stringify(a)); } catch (e) {} }
+    return a.length;
+  }
+
+  // 狀態條只建立一次，之後更新寬度
+  METERS.forEach(function (m) {
+    const box = el("div", "m"); box.id = "m-" + m[0];
+    const label = el("span", "", m[1] + " ");
+    const num = el("b", "", String(START)); num.id = "n-" + m[0];
+    label.appendChild(num);
+    const bar = el("div", "bar"); const fill = el("i"); fill.id = "b-" + m[0]; fill.style.background = m[2];
+    bar.appendChild(fill); box.append(label, bar); $("meters").appendChild(box);
+  });
+
+  function renderMeters() {
+    METERS.forEach(function (m) {
+      $("b-" + m[0]).style.width = st[m[0]] + "%";
+      $("n-" + m[0]).textContent = st[m[0]];
+    });
+  }
+
+  function applyFx(fx) {
+    let net = 0;
+    METERS.forEach(function (m) {
+      const k = m[0];
+      if (!fx[k]) return;
+      st[k] = Math.max(0, Math.min(100, st[k] + fx[k]));
+      net += fx[k];
+      const f = el("span", "float " + (fx[k] > 0 ? "up" : "down"), (fx[k] > 0 ? "+" : "") + fx[k]);
+      $("m-" + k).appendChild(f);
+      setTimeout(function () { f.remove(); }, 1500);
+    });
+    renderMeters();
+    const stage = $("stage");
+    stage.classList.remove("shake", "glow");
+    void stage.offsetWidth;  // 讓動畫可以重新播放
+    stage.classList.add(net < 0 ? "shake" : "glow");
+  }
+
+  // 依照染毒程度改變畫面：越嚴重，色彩越扭曲、邊緣越暗
+  function renderState(heal) {
+    const s = $("stage");
+    s.classList.remove("d1", "d2", "d3");
+    if (d > 0) s.classList.add("d" + Math.min(d, 3));
+    if (heal) { s.classList.remove("heal"); void s.offsetWidth; s.classList.add("heal"); }
+  }
+
+  // 檢查有沒有任何數值到 0 或 100，有的話回傳對應的結局代碼
+  function checkLimit() {
+    for (let i = 0; i < METERS.length; i++) { if (st[METERS[i][0]] <= 0) return "m_" + METERS[i][0] + "0"; }
+    for (let j = 0; j < METERS.length; j++) { if (st[METERS[j][0]] >= 100) return "m_" + METERS[j][0] + "100"; }
+    return null;
+  }
+
+  function route() {
+    if (d >= 2) return "sink";
+    if (flags.recovered) return "recover";
+    if (d === 1) return "once";
+    if (flags.helped) return flags.report ? "guard" : "clean";
+    return "regret";
+  }
+
+  function helpLine() {
+    let s;
+    if (flags.helped) s = flags.confront ? "薪晢在輔導老師與家人的陪伴下做出了安排，哈佛最後也學著承擔責任。" : "薪晢在輔導老師與家人的陪伴下，勇敢走過了最難的日子。";
+    else if (flags.hidden) s = "薪晢獨自面對恐慌與偏方，直到很晚才被發現。你偶爾還是會想起那通求助。";
+    else s = "謠言傳開後，薪晢轉學了。你才明白，那一則訊息的重量。";
+    if (flags.betray) s += "你曾替哈佛說話，這件事薪晢始終沒有忘。";
+    return s;
+  }
+
+  function makeEnd(id) {
+    const key = id.slice(2), L = LIM[key], r = route();
+    return { end: 1, mood: L.mood, title: L.title, label: ROUTES[r].n,
+             lines: [L.line, helpLine(), ROUTES[r].t], lesson: L.lesson, key: key + "_" + r };
+  }
+
+  function setMood(m) {
+    document.querySelectorAll(".bg").forEach(function (b) { b.classList.toggle("on", b.dataset.m === m); });
+  }
+
+  function nextEvent() {
+    if (pool.length === 0) pool = EVENTS.slice().sort(function () { return Math.random() - 0.5; });
+    return pool.pop();
+  }
+
+  // ===== 3. 播放場景 =====
+  function go(id) {
+    if (id.indexOf("m_") === 0) { cur = makeEnd(id); setMood(cur.mood); showEnd(); return; }
+    if (id === "loop") id = nextEvent();
+    const base = S[id];
+    cur = Object.assign({}, base);
+    if (typeof base.lines === "function") cur.lines = base.lines(flags, d);
+    if (cur.set) Object.assign(flags, cur.set);
+
+    // 染毒的代價：每換一個場景，健康與前途就會持續下滑
+    if (d > 0) {
+      applyFx({ h: -3 * d, f: -2 * d });
+      const lim = checkLimit();
+      if (lim) { go(lim); return; }
+    }
+    setMood(d >= 2 ? "dark" : cur.mood);
+    $("cap").textContent = cur.cap;
+    li = 0;
+    showLine();
+  }
+
+  // 打字機效果：一個字一個字出現，點對話框可以直接顯示全部
+  function showLine() {
+    const who = cur.lines[li][0];
+    const text = T(cur.lines[li][1]);
+    const shown = who === "我" ? nick : who;
+    $("who").textContent = who === "旁白" ? "" : shown;
+    const ava = $("ava");
+    ava.style.background = COLORS[who];
+    ava.style.visibility = who === "旁白" ? "hidden" : "visible";
+    ava.textContent = who === "我" ? nick.charAt(0) : shown.slice(-1);
+    $("text").textContent = "";
+    $("next").hidden = true; $("choices").textContent = ""; $("ask").textContent = "";
+    typing = true;
+    let i = 0;
+    clearInterval(timer);
+    skip = function () {
+      clearInterval(timer);
+      $("text").textContent = text;
+      typing = false;
+      afterLine();
+    };
+    if (reduce) { skip(); return; }
+    timer = setInterval(function () {
+      i++;
+      $("text").textContent = text.slice(0, i);
+      if (i >= text.length) skip();
+    }, 36);
+  }
+
+  function afterLine() {
+    if (li < cur.lines.length - 1) {
+      $("next").hidden = false; $("next").focus();
+    } else {
+      showChoices();
+    }
+  }
+
+  function showChoices() {
+    $("ask").textContent = T(cur.ask);
+    const box = $("choices");
+    cur.ch.forEach(function (c, i) {
+      const b = el("button", "opt", T(c.t));
+      b.type = "button";
+      b.style.animationDelay = (i * 0.15) + "s";
+      b.addEventListener("click", function () { choose(c); });
+      box.appendChild(b);
+    });
+  }
+
+  function choose(c) {
+    path.push(T(c.t));
+    $("choices").textContent = ""; $("ask").textContent = "";
+    if (c.set) Object.assign(flags, c.set);
+    const before = Object.assign({}, st);
+
+    // 畢業季的事件會越來越激烈（數值變化放大），確保故事一定會走到結局
+    let fx = c.fx;
+    if (fx && cur.loop) {
+      const scale = 1 + 0.5 * round;
+      fx = {};
+      Object.keys(c.fx).forEach(function (k) { fx[k] = Math.round(c.fx[k] * scale); });
+    }
+    if (cur.loop) round++;
+
+    if (c.use) d++;
+    if (c.rec) { if (d > 0) flags.recovered = 1; d = 0; }
+    if (fx) applyFx(fx);
+    renderState(!!c.rec);
+    const after = Object.assign({}, st);
+    const dest = checkLimit() || c.to;   // 有數值到 0 或 100，就進入結局
+
+    const show = function () {
+      if (!c.res) { go(dest); return; }
+      const r = el("div", "res " + (c.k || "ok"));
+      if (c.e) r.appendChild(el("div", "big", c.e));
+      r.appendChild(el("p", "", T(c.res)));
+      if (c.tip) {
+        const tp = el("div", "tip");
+        tp.appendChild(el("b", "", "💡 輔導小教室　"));
+        tp.appendChild(document.createTextNode(c.tip));
+        r.appendChild(tp);
+      }
+      const b = el("button", "go", "繼續 ▶");
+      b.type = "button";
+      b.addEventListener("click", function () { go(dest); });
+      r.appendChild(b);
+      $("choices").appendChild(r);
+      b.focus();
+    };
+    if (c.use) warnCinematic(before, after, show); else show();
+  }
+
+  // ===== 4. 染毒前後的警示動畫 =====
+  // 左邊是做出選擇「之前」的狀態，一道白線掃過後，顯示「之後」的狀態（用的是你真實的數值）
+  function warnCinematic(before, after, done) {
+    const w = $("warn");
+    w.textContent = "";
+    w.style.display = "flex";
+    function pane(cls, label, face, vals, line) {
+      const p = el("div", "pane " + cls);
+      p.appendChild(el("h3", "", label));
+      p.appendChild(el("div", "face", face));
+      METERS.forEach(function (m) {
+        const r = el("div", "wrow");
+        r.appendChild(el("span", "", m[1] + " " + vals[m[0]]));
+        const b = el("div", "wbar"), i = el("i");
+        i.style.width = vals[m[0]] + "%";
+        b.appendChild(i); r.appendChild(b); p.appendChild(r);
+      });
+      p.appendChild(el("p", "wline", line));
+      return p;
+    }
+    const box = el("div", "cmp");
+    box.append(
+      pane("before", "染毒前", "😊", before, "睡得著、想得清楚、笑得出來。"),
+      pane("after", "染毒後", "😵‍💫", after, "心跳失控、記不住事、朋友越離越遠。"),
+      el("div", "wipeline"));
+    w.appendChild(el("h2", "", "一次的選擇，改變的不只是這一晚"));
+    w.appendChild(box);
+    const b = el("button", "btn", "我知道了 ▶");
+    b.type = "button";
+    b.addEventListener("click", function () { w.style.display = "none"; done(); });
+    w.appendChild(b);
+    b.focus();
+  }
+
+  // ===== 5. 結局畫面 =====
+  function showEnd() {
+    const count = addSeen(cur.key);
+    const o = $("overlay");
+    o.textContent = "";
+    o.style.display = "flex";
+    $("cap").textContent = "";
+    o.appendChild(el("p", "badge", "結局解鎖！路線：" + cur.label + "｜已收集 " + count + " / " + TOTAL));
+    o.appendChild(el("h2", "", cur.title));
+    cur.lines.forEach(function (t) { o.appendChild(el("p", "", T(t))); });
+    o.appendChild(el("p", "lesson", "這個結局想告訴你：" + cur.lesson));
+    o.appendChild(el("p", "", "最後的數值：健康 " + st.h + "、信任 " + st.t + "、前途 " + st.f + "、心動 " + st.l));
+    o.appendChild(el("h3", "", nick + " 這一路的選擇"));
+    const ol = el("ol");
+    path.forEach(function (t) { ol.appendChild(el("li", "", t)); });
+    o.appendChild(ol);
+    const b = el("button", "btn", "換個選擇，再玩一次");
+    b.type = "button";
+    b.style.alignSelf = "flex-start";
+    b.addEventListener("click", intro);
+    o.appendChild(b);
+    b.focus();
+  }
+
+  // ===== 6. 開場：輸入暱稱 =====
+  function intro() {
+    const o = $("overlay");
+    o.textContent = "";
+    o.style.display = "flex";
+    setMood("dusk");
+    d = 0; renderState(false);
+    o.appendChild(el("h1", "", "那個夏天的選擇"));
+    o.appendChild(el("p", "", "你 18 歲，高三最後一學期。壓力、朋友、心動的人，全部擠在同一個夏天。"));
+    o.appendChild(el("p", "", "每一個選擇都有後果，而且第一章的選擇，會讓後面的故事走向不同。健康、信任、前途、心動四個數值，只有當其中一個降到 0 或升到 100，故事才會結束。"));
+    o.appendChild(el("p", "badge", "已收集結局：" + getSeen().length + " / " + TOTAL));
+
+    const row = el("div", "row");
+    const input = el("input", "nick");
+    input.type = "text"; input.maxLength = 6; input.placeholder = "輸入你的暱稱（最多 6 字）";
+    input.setAttribute("aria-label", "暱稱");
+    input.value = nick;
+    const b = el("button", "btn", "開始故事");
+    b.type = "button";
+    function begin() { nick = input.value.trim().slice(0, 6) || "同學"; start(); }
+    b.addEventListener("click", begin);
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") begin(); });
+    row.append(input, b);
+    o.appendChild(row);
+    input.focus();
+  }
+
+  function start() {
+    st = {}; METERS.forEach(function (m) { st[m[0]] = START; });
+    flags = {}; path = []; d = 0; round = 0; pool = [];
+    renderMeters(); renderState(false);
+    $("overlay").style.display = "none";
+    go("start");
+  }
+
+  // 點對話框、按下「繼續」的行為
+  $("box").addEventListener("click", function () { if (typing) skip(); });
+  $("next").addEventListener("click", function () { li++; showLine(); });
+
+  st = {}; METERS.forEach(function (m) { st[m[0]] = START; });
+  d = 0;
+  intro();
+</script>
+</body>
+</html>
